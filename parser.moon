@@ -26,6 +26,9 @@ ENTITIES =
     Oacute: "Ó", Ograve: "Ò", Ocirc: "Ô", Ouml: "Ö", Otilde: "Õ", Oslash: "Ø"
     Uacute: "Ú", Ugrave: "Ù", Ucirc: "Û", Uuml: "Ü", Yacute: "Ý"
     szlig: "ß", euro: "€", pound: "£", times: "×"
+    -- Latin ordinals ("Iª", "IIIª pars"…) are all over the site's own
+    -- titles and headings.
+    ordf: "ª", ordm: "º"
 
 floor = math.floor
 

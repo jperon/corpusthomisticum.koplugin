@@ -180,5 +180,10 @@ describe("corpusthomisticum parser", function()
             -- 0xE9 is 'e' with acute accent in ISO-8859-1.
             assert.are.equal("caf\195\169", parser.decodeLatin1("caf\233"))
         end)
+
+        it("decodes the Latin ordinal indicators used throughout the site's titles", function()
+            assert.are.equal("I\194\170 q. 1", parser.decodeLatin1("I&ordf; q. 1"))
+            assert.are.equal("III\194\186", parser.decodeLatin1("III&ordm;"))
+        end)
     end)
 end)

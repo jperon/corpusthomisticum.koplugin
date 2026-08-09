@@ -23,6 +23,7 @@ T = ffiutil.template
 
 catalog = require "corpusthomisticum_catalog"
 epub = require "corpusthomisticum_epub"
+parser = require "corpusthomisticum_parser"
 
 SETTINGS_KEY = "corpusthomisticum"
 
@@ -202,7 +203,8 @@ Corpusthomisticum.buildChapters = (node, on_progress) =>
     if node.url
         doc, _from_cache, err = catalog.getPage node.url
         return nil, err unless doc
-        return { { heading_path: {}, title: doc.title, body: doc.body, url: doc.url } }
+        return { { heading_path: {}, title: doc.title, body: doc.body, url: doc.url,
+            structure: parser.parseStructure(doc.body) } }
     catalog.buildWork node, on_progress
 
 Corpusthomisticum.confirmDownloadNode = (node, title) =>
