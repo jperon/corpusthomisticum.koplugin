@@ -117,4 +117,47 @@ describe("corpusthomisticum epub", function()
             assert.are.equal('<h2 id="s1">A &amp; B</h2>', result)
         end)
     end)
+
+    describe("buildChapterXhtml", function()
+        it("renders a leaf chapter's own title as h1 when heading_path is empty", function()
+            local chapter = { title = "De ente et essentia", body = "<P>text</P>", heading_path = {} }
+            local xhtml = epub.buildChapterXhtml(chapter, {})
+            assert.is_truthy(xhtml:find('<h1>De ente et essentia</h1>', 1, true))
+        end)
+
+        it("renders heading_path segments before the chapter's own title, at increasing depth", function()
+            local chapter = {
+                title = "Liber 1 capita 1-184", body = "<P>text</P>",
+                heading_path = { "Opuscula theologica", "Compendium theologiae" },
+            }
+            local xhtml = epub.buildChapterXhtml(chapter, {})
+            assert.is_truthy(xhtml:find('<h1>Opuscula theologica</h1>', 1, true))
+            assert.is_truthy(xhtml:find('<h2>Compendium theologiae</h2>', 1, true))
+            assert.is_truthy(xhtml:find('<h3>Liber 1 capita 1-184</h3>', 1, true))
+        end)
+
+        it("omits heading_path segments shared with the previous chapter", function()
+            local prev_path = { "Opuscula theologica", "Compendium theologiae" }
+            local chapter = {
+                title = "Liber 2", body = "<P>text</P>",
+                heading_path = { "Opuscula theologica", "Compendium theologiae" },
+            }
+            local xhtml = epub.buildChapterXhtml(chapter, prev_path)
+            assert.is_falsy(xhtml:find('<h1>', 1, true))
+            assert.is_falsy(xhtml:find('<h2>', 1, true))
+            assert.is_truthy(xhtml:find('<h3>Liber 2</h3>', 1, true))
+        end)
+
+        it("renders internal structure markers below the chapter's own title level", function()
+            local chapter = {
+                title = "Capita 1-3", body = '<DIV CLASS="B">Liber 1</DIV><P>a</P>',
+                heading_path = { "Summa contra Gentiles" },
+                structure = { { label = "Liber 1", class = "B", raw = '<DIV CLASS="B">Liber 1</DIV>', children = {} } },
+            }
+            local xhtml = epub.buildChapterXhtml(chapter, {})
+            assert.is_truthy(xhtml:find('<h1>Summa contra Gentiles</h1>', 1, true))
+            assert.is_truthy(xhtml:find('<h2>Capita 1-3</h2>', 1, true))
+            assert.is_truthy(xhtml:find('<h3 id="s1">Liber 1</h3>', 1, true))
+        end)
+    end)
 end)

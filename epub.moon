@@ -37,21 +37,34 @@ epub.suggestedFilename = (title) ->
 
 epub.chapterFile = (i) -> "content-#{i}.xhtml"
 
-epub.buildChapterXhtml = (chapter) ->
-    heading = table.concat [esc h for h in *chapter.heading_path], " · "
-    subtitle = heading != "" and ('<h2>' .. heading .. "</h2>") or ""
+-- Renders one heading per heading_path segment that diverges from the
+-- previous chapter's (pathHeadings), then the chapter's own title one
+-- level deeper, then its body with any internal Liber/Caput/Quaestio/
+-- Articulus markers turned into anchored headings continuing that same
+-- depth — so a reader's outline mirrors nav.xhtml's own nesting instead of
+-- putting every chapter's title at the same <h1>.
+epub.buildChapterXhtml = (chapter, prev_path) ->
+    path = chapter.heading_path or {}
+    title_level = #path + 1
+    title_level = 6 if title_level > 6
+    body = epub.applyStructureHeadings chapter.body, chapter.structure or {}, title_level
+
+    heading_lines = {}
+    for h in *epub.pathHeadings path, prev_path
+        level = h.level > 6 and 6 or h.level
+        table.insert heading_lines, '<h' .. level .. '>' .. esc(h.text) .. '</h' .. level .. '>'
+    table.insert heading_lines, '<h' .. title_level .. '>' .. esc(chapter.title) .. '</h' .. title_level .. '>'
+
     table.concat {
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<html xmlns="http://www.w3.org/1999/xhtml" '
         'xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="la">\n<head>\n<title>'
         esc chapter.title
         '</title>\n<link rel="stylesheet" type="text/css" href="style.css"/>\n'
-        "</head>\n<body>\n<h1>"
-        esc chapter.title
-        "</h1>\n"
-        subtitle
+        "</head>\n<body>\n"
+        table.concat(heading_lines, "\n")
         "\n"
-        chapter.body
+        body
         "\n</body>\n</html>"
     }
 
