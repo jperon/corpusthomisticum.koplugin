@@ -203,5 +203,29 @@ describe("corpusthomisticum epub", function()
             local nav = epub.buildNavList(chapters)
             assert.are.equal('<li><a href="content-1.xhtml">De ente et essentia</a></li>', nav)
         end)
+
+        it("closes a one-level heading before opening the next unrelated one", function()
+            -- Regression: two successive chapters under different,
+            -- unnested heading_path groups (e.g. "Principium Rigans
+            -- montes" followed by "Compendium theologiae", both direct
+            -- children of the downloaded category) used to close with
+            -- "</li></ol>" — li before ol — which is invalid for a
+            -- "<li>text<ol>...</ol></li>" group (ol is the innermost open
+            -- tag and must close first). crengine's tag-soup recovery
+            -- then garbled the following heading's own label.
+            local chapters = {
+                { title = "Recensio vulgata", heading_path = { "Principium Rigans montes" }, structure = {} },
+                { title = "Liber 1", heading_path = { "Compendium theologiae" }, structure = {} },
+            }
+            local nav = epub.buildNavList(chapters)
+            assert.are.equal(table.concat({
+                '<li><span>Principium Rigans montes</span><ol>',
+                '<li><a href="content-1.xhtml">Recensio vulgata</a></li>',
+                '</ol></li>',
+                '<li><span>Compendium theologiae</span><ol>',
+                '<li><a href="content-2.xhtml">Liber 1</a></li>',
+                '</ol></li>',
+            }, "\n"), nav)
+        end)
     end)
 end)

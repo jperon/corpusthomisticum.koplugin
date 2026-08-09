@@ -180,9 +180,9 @@ epub.buildNavList = (chapters) ->
         path = chapter.heading_path or {}
         common = epub.commonPrefixLen path, prev_path
         for _j = #prev_path, common + 1, -1
-            table.insert lines, "</li></ol>"
+            table.insert lines, "</ol></li>"
         for j = common + 1, #path
-            table.insert lines, "<li>" .. esc(path[j]) .. "<ol>"
+            table.insert lines, "<li><span>" .. esc(path[j]) .. "</span><ol>"
         structure_lines = epub.buildStructureList chapter.structure or {}, epub.chapterFile(i)
         if #structure_lines > 0
             table.insert lines, '<li><a href="' .. epub.chapterFile(i) .. '">' ..
@@ -197,7 +197,7 @@ epub.buildNavList = (chapters) ->
                 esc(chapter.title) .. "</a></li>"
         prev_path = path
     for _j = #prev_path, 1, -1
-        table.insert lines, "</li></ol>"
+        table.insert lines, "</ol></li>"
     table.concat lines, "\n"
 
 epub.buildNav = (title, chapters) ->
