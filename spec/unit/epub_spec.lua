@@ -67,4 +67,54 @@ describe("corpusthomisticum epub", function()
             assert.are.equal(0, #epub.pathHeadings({}, {}))
         end)
     end)
+
+    describe("applyStructureHeadings", function()
+        it("returns the body unchanged when there is no structure", function()
+            local body = "<P>hello</P>"
+            assert.are.equal(body, epub.applyStructureHeadings(body, {}, 2))
+        end)
+
+        it("replaces a single top-level marker with an anchored heading", function()
+            local body = '<DIV CLASS="B">Liber 1</DIV><P>text</P>'
+            local structure = { { label = "Liber 1", class = "B", raw = '<DIV CLASS="B">Liber 1</DIV>', children = {} } }
+            local result = epub.applyStructureHeadings(body, structure, 1)
+            assert.are.equal('<h2 id="s1">Liber 1</h2><P>text</P>', result)
+            assert.are.equal("s1", structure[1].id)
+            assert.are.equal(2, structure[1].level)
+        end)
+
+        it("nests children one level deeper and numbers ids in document order", function()
+            local body = '<DIV CLASS="B">Liber 1</DIV><DIV CLASS="C">Caput 1</DIV><P>a</P><DIV CLASS="C">Caput 2</DIV><P>b</P>'
+            local structure = {
+                {
+                    label = "Liber 1", class = "B", raw = '<DIV CLASS="B">Liber 1</DIV>',
+                    children = {
+                        { label = "Caput 1", class = "C", raw = '<DIV CLASS="C">Caput 1</DIV>', children = {} },
+                        { label = "Caput 2", class = "C", raw = '<DIV CLASS="C">Caput 2</DIV>', children = {} },
+                    },
+                },
+            }
+            local result = epub.applyStructureHeadings(body, structure, 1)
+            assert.are.equal(
+                '<h2 id="s1">Liber 1</h2><h3 id="s2">Caput 1</h3><P>a</P><h3 id="s3">Caput 2</h3><P>b</P>',
+                result)
+            assert.are.equal("s1", structure[1].id)
+            assert.are.equal("s2", structure[1].children[1].id)
+            assert.are.equal("s3", structure[1].children[2].id)
+        end)
+
+        it("caps the heading level at h6", function()
+            local body = '<DIV CLASS="B">Liber 1</DIV>'
+            local structure = { { label = "Liber 1", class = "B", raw = '<DIV CLASS="B">Liber 1</DIV>', children = {} } }
+            local result = epub.applyStructureHeadings(body, structure, 6)
+            assert.are.equal('<h6 id="s1">Liber 1</h6>', result)
+        end)
+
+        it("escapes markup-significant characters in the label", function()
+            local body = '<DIV CLASS="B">A &amp; B</DIV>'
+            local structure = { { label = "A & B", class = "B", raw = '<DIV CLASS="B">A &amp; B</DIV>', children = {} } }
+            local result = epub.applyStructureHeadings(body, structure, 1)
+            assert.are.equal('<h2 id="s1">A &amp; B</h2>', result)
+        end)
+    end)
 end)

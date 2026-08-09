@@ -109,6 +109,33 @@ epub.pathHeadings = (path, prev_path) ->
         table.insert headings, { level: level, text: path[level] }
     headings
 
+-- Rewrites each internal <DIV CLASS="B|C|D|E|G"> marker (parser.parseStructure's
+-- output) into an anchored heading, one level per nesting depth below
+-- base_level (the chapter's own title level, so the first internal marker
+-- starts one level deeper). Walks in document order so ids ("s1", "s2", …)
+-- stay stable and readable; a marker whose raw text can't be found again
+-- (should not happen — raw is a verbatim slice of this same body) is left
+-- untouched and gets no id, rather than erroring.
+epub.applyStructureHeadings = (body, structure, base_level) ->
+    return body if #structure == 0
+    counter, cursor = 0, 1
+    walk = nil
+    walk = (nodes, depth) ->
+        for node in *nodes
+            start_pos, end_pos = body\find(node.raw, cursor, true)
+            if start_pos
+                counter += 1
+                node.id = "s" .. counter
+                node.level = base_level + depth
+                node.level = 6 if node.level > 6
+                replacement = '<h' .. node.level .. ' id="' .. node.id .. '">' ..
+                    esc(node.label) .. '</h' .. node.level .. '>'
+                body = body\sub(1, start_pos - 1) .. replacement .. body\sub(end_pos + 1)
+                cursor = start_pos + #replacement
+            walk node.children, depth + 1
+    walk structure, 1
+    body
+
 -- Builds the nested <ol> of nav.xhtml from the chapters' heading_path,
 -- opening/closing a level of <li><ol> whenever the path diverges from the
 -- previous chapter's, so the table of contents mirrors the site's own
