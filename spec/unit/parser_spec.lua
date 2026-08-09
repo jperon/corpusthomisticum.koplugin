@@ -53,6 +53,19 @@ describe("corpusthomisticum parser", function()
             local sententiis = tree[1].children[1]
             assert.is_falsy(sententiis.children[1].is_note)
         end)
+
+        it("ignores the decorative Adobe Flash schema link and keeps its siblings as direct leaves", function()
+            -- Regression: a CLASS="seis" row (e.g. right after "Summa
+            -- Theologiae" on the live site) used to be picked up as a
+            -- heading, swallowing every leaf/heading that followed it into
+            -- a dead-end node instead of their real parent.
+            local sententiis = tree[1].children[1]
+            for _, child in ipairs(sententiis.children) do
+                assert.is_falsy(child.label:find("Schema operis", 1, true))
+            end
+            assert.are.equal("Prooemium", sententiis.children[1].label)
+            assert.are.equal("Quaestio 1", sententiis.children[2].label)
+        end)
     end)
 
     describe("parseDocument", function()

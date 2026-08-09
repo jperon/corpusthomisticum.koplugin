@@ -83,7 +83,12 @@ parser.parseCatalog = (html) ->
         table.insert positioned, { pos: pos, kind: "heading", anchor: anchor,
             rank: 0, label: parser.textOf label }
     for pos, class_name, label in html\gmatch '()<TD COLSPAN="2"><SPAN CLASS="(%a+)">(.-)</SPAN></TD>'
-        continue if class_name == "falsa"
+        -- "seis" is not an editorial heading: it is the decorative link to an
+        -- external Adobe Flash "Schema operis" applet that some works have
+        -- alongside their real table of contents (e.g. right after "Summa
+        -- Theologiae" itself). Treating it as a heading swallows every leaf
+        -- that follows into this dead-end node instead of its real parent.
+        continue if class_name == "falsa" or class_name == "seis"
         table.insert positioned, { pos: pos, kind: "heading",
             rank: HEADING_RANK[class_name] or 1, label: parser.textOf label }
     for pos, class_name, url, label in html\gmatch '()<SPAN CLASS="(%a+)"><A HREF="([^"]+)">(.-)</A></SPAN>'
