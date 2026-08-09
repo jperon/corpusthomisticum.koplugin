@@ -160,4 +160,48 @@ describe("corpusthomisticum epub", function()
             assert.is_truthy(xhtml:find('<h3 id="s1">Liber 1</h3>', 1, true))
         end)
     end)
+
+    describe("buildStructureList", function()
+        it("returns one <li><a> per node, nested for children", function()
+            local structure = {
+                {
+                    label = "Quaestio 1", id = "s1", children = {
+                        { label = "Articulus 1", id = "s2", children = {} },
+                        { label = "Articulus 2", id = "s3", children = {} },
+                    },
+                },
+            }
+            local lines = epub.buildStructureList(structure, "content-5.xhtml")
+            local html = table.concat(lines, "\n")
+            assert.is_truthy(html:find('<a href="content-5.xhtml#s1">Quaestio 1</a>', 1, true))
+            assert.is_truthy(html:find('<a href="content-5.xhtml#s2">Articulus 1</a>', 1, true))
+            assert.is_truthy(html:find('<a href="content-5.xhtml#s3">Articulus 2</a>', 1, true))
+        end)
+
+        it("skips a node that never got an id", function()
+            local structure = { { label = "Orphan", id = nil, children = {} } }
+            local lines = epub.buildStructureList(structure, "content-1.xhtml")
+            assert.are.equal(0, #lines)
+        end)
+    end)
+
+    describe("buildNavList with internal structure", function()
+        it("nests structure entries under their chapter's own <li>", function()
+            local chapters = {
+                {
+                    title = "Quaestio 1", heading_path = { "Summa Theologiae" },
+                    structure = { { label = "Articulus 1", id = "s1", children = {} } },
+                },
+            }
+            local nav = epub.buildNavList(chapters)
+            assert.is_truthy(nav:find('<a href="content-1.xhtml">Quaestio 1</a>', 1, true))
+            assert.is_truthy(nav:find('<a href="content-1.xhtml#s1">Articulus 1</a>', 1, true))
+        end)
+
+        it("adds no nested <ol> for a chapter without structure", function()
+            local chapters = { { title = "De ente et essentia", heading_path = {}, structure = {} } }
+            local nav = epub.buildNavList(chapters)
+            assert.are.equal('<li><a href="content-1.xhtml">De ente et essentia</a></li>', nav)
+        end)
+    end)
 end)

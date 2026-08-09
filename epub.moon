@@ -149,6 +149,27 @@ epub.applyStructureHeadings = (body, structure, base_level) ->
     walk structure, 1
     body
 
+-- Nested <li> entries for a chapter's internal structure (Quaestio,
+-- Articulus, …), each linking to the anchored heading applyStructureHeadings
+-- produced inside that chapter's own xhtml file — so browsing to "Articulus
+-- 3" jumps straight to it without needing a separate file. A node without
+-- an id (its raw marker text wasn't found in the body — see
+-- applyStructureHeadings) is skipped rather than emitting a dead link.
+epub.buildStructureList = (nodes, chapter_file) ->
+    lines = {}
+    for node in *nodes
+        continue unless node.id
+        table.insert lines, '<li><a href="' .. chapter_file .. '#' .. node.id .. '">' ..
+            esc(node.label) .. '</a>'
+        children = epub.buildStructureList node.children, chapter_file
+        if #children > 0
+            table.insert lines, '<ol>'
+            for line in *children
+                table.insert lines, line
+            table.insert lines, '</ol>'
+        table.insert lines, '</li>'
+    lines
+
 -- Builds the nested <ol> of nav.xhtml from the chapters' heading_path,
 -- opening/closing a level of <li><ol> whenever the path diverges from the
 -- previous chapter's, so the table of contents mirrors the site's own
@@ -162,8 +183,18 @@ epub.buildNavList = (chapters) ->
             table.insert lines, "</li></ol>"
         for j = common + 1, #path
             table.insert lines, "<li>" .. esc(path[j]) .. "<ol>"
-        table.insert lines, '<li><a href="' .. epub.chapterFile(i) .. '">' ..
-            esc(chapter.title) .. "</a></li>"
+        structure_lines = epub.buildStructureList chapter.structure or {}, epub.chapterFile(i)
+        if #structure_lines > 0
+            table.insert lines, '<li><a href="' .. epub.chapterFile(i) .. '">' ..
+                esc(chapter.title) .. "</a>"
+            table.insert lines, '<ol>'
+            for line in *structure_lines
+                table.insert lines, line
+            table.insert lines, '</ol>'
+            table.insert lines, '</li>'
+        else
+            table.insert lines, '<li><a href="' .. epub.chapterFile(i) .. '">' ..
+                esc(chapter.title) .. "</a></li>"
         prev_path = path
     for _j = #prev_path, 1, -1
         table.insert lines, "</li></ol>"
