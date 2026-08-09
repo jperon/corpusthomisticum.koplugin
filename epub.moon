@@ -222,6 +222,14 @@ epub.build = (title, chapters, path, source_url) ->
         balanced = cre.getBalancedHTML xhtml, 0x0
         (balanced and balanced != "") and balanced or xhtml
 
+    -- Rendered before buildNav: applyStructureHeadings (inside
+    -- buildChapterXhtml) assigns each structure node's id/level as a side
+    -- effect, and buildNav's nested <li> entries need those ids to exist.
+    xhtmls, prev_path = {}, {}
+    for chapter in *chapters
+        table.insert xhtmls, epub.buildChapterXhtml chapter, prev_path
+        prev_path = chapter.heading_path or {}
+
     writer = Archiver.Writer\new{}
     tmp_path = path .. ".tmp"
     unless writer\open tmp_path, "epub"
@@ -236,9 +244,8 @@ epub.build = (title, chapters, path, source_url) ->
     writer\addFileFromMemory "OEBPS/content.opf", epub.buildOpf(title, chapters, source_url), mtime
     writer\addFileFromMemory "OEBPS/nav.xhtml", epub.buildNav(title, chapters), mtime
     writer\addFileFromMemory "OEBPS/style.css", epub.STYLESHEET, mtime
-    for i, chapter in ipairs chapters
-        writer\addFileFromMemory "OEBPS/" .. epub.chapterFile(i),
-            balance(epub.buildChapterXhtml chapter), mtime
+    for i, xhtml in ipairs xhtmls
+        writer\addFileFromMemory "OEBPS/" .. epub.chapterFile(i), balance(xhtml), mtime
     writer\close!
 
     os.remove path
