@@ -15,9 +15,10 @@ package.preload["gettext"] = function()
     return function(s) return s end
 end
 
+local plugin_dir = (debug.getinfo(1, "S").source:match("@(.*/)") or "./") ..
+    "../../custom_plugins/corpusthomisticum.koplugin/"
+package.path = plugin_dir .. "?.lua;" .. package.path
 local loadmoonfile = require("moonscript").loadfile
-
-local plugin_dir = (debug.getinfo(1, "S").source:match("@(.*/)") or "./") .. "../../"
 local epub = loadmoonfile(plugin_dir .. "epub.moon")()
 
 describe("corpusthomisticum epub", function()

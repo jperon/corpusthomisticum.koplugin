@@ -1,7 +1,8 @@
-local loadmoonfile = require("moonscript").loadfile
-
 local fixtures_dir = (debug.getinfo(1, "S").source:match("@(.*/)") or "./") .. "fixtures/"
-local plugin_dir = (debug.getinfo(1, "S").source:match("@(.*/)") or "./") .. "../../"
+local plugin_dir = (debug.getinfo(1, "S").source:match("@(.*/)") or "./") ..
+    "../../custom_plugins/corpusthomisticum.koplugin/"
+package.path = plugin_dir .. "?.lua;" .. package.path
+local loadmoonfile = require("moonscript").loadfile
 
 local function readFile(path)
     local f = assert(io.open(path, "r"))
